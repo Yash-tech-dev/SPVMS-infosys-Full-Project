@@ -596,6 +596,7 @@ public class AiVendorService {
         String vendorLabel = resolveVendorDisplayName(vendorUser);
 
         long totalEligiblePos = eligibleOrders.size();
+        System.out.println(eligibleOrders.size());
         long fullyDeliveredPos = 0;
         long partiallyDeliveredPos = 0;
 
