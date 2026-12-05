@@ -11,7 +11,7 @@
 //             if (!user?.token) return;
 //             try {
 //                 const config = { headers: { Authorization: `Bearer ${user.token}` } };
-//                 const res = await axios.get("http://localhost:8081/api/pr/all", config);
+//                 const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/all", config);
 //                 // Logging for verification in Browser Console (F12)
 //                 console.log("Postman Data Received:", res.data); 
 //                 setPurchaseRequests(res.data);
@@ -159,7 +159,7 @@ const Dashboard = () => {
         if (!user?.token) return;
         try {
             const config = { headers: { Authorization: `Bearer ${user.token}` } };
-            const res = await axios.get("http://localhost:8081/api/pr/all", config);
+            const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/all", config);
             setPurchaseRequests(res.data);
         } catch (err) { 
             console.error("API Error:", err); 
@@ -185,13 +185,13 @@ const handleStatusUpdate = async (prId, newStatus) => {
         const config = { headers: { Authorization: `Bearer ${user.token}` } };
 
         // Method 1: Update PR status in database
-        await axios.put(`http://localhost:8081/api/pr/${prId}/status?status=${newStatus}`, {}, config);
+        await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/pr/${prId}/status?status=${newStatus}`, {}, config);
         
         // Method 2: If approved, call the conversion endpoint
         if (newStatus === "APPROVED") {
             try {
                 // Triggering the PO conversion logic
-                await axios.post(`http://localhost:8081/api/po/convert/${prId}`, {}, config);
+                await axios.post(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/convert/${prId}`, {}, config);
                 
                 alert(`PR ${prId} approved and converted to PO successfully!`);
                 // Navigating to PO list to see the newly created order

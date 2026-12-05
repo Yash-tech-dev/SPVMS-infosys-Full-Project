@@ -1,7 +1,7 @@
 // src/services/authService.js
 import axios from 'axios';
 
-const API_URL = "http://localhost:8081/api/auth/";
+const API_URL = (process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/auth/";
 
 class AuthService {
 async register(username, email, password, role, mobileNo,companyName,address) {

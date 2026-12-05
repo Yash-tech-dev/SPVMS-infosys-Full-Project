@@ -28,12 +28,12 @@
 // //         try {
 // //             const userName = getUsernameFromToken(user.token);
 // //             // 1. Fetch Profile
-// //             const profileRes = await axios.get(`http://localhost:8081/api/users/${userName}`, config);
+// //             const profileRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/${userName}`, config);
 // //             setVendorDetails(profileRes.data);
 
 // //             // 2. Fetch Orders using the ID from Profile
 // //             if (profileRes.data.id) {
-// //                 const poRes = await axios.get(`http://localhost:8081/api/po/vendor/${profileRes.data.id}`, config);
+// //                 const poRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/vendor/${profileRes.data.id}`, config);
 // //                 setPurchaseOrders(poRes.data || []);
 // //             }
 // //         } catch (err) {
@@ -58,7 +58,7 @@
 // //         try {
 // //             const userName = getUsernameFromToken(user.token);
 // //             // Calling your existing PUT endpoint
-// //             await axios.put(`http://localhost:8081/api/users/update/${userName}`, vendorDetails, config);
+// //             await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/update/${userName}`, vendorDetails, config);
 // //             alert("Profile Updated Successfully!");
 // //             setIsEditing(false);
 // //             fetchEverything(); // Refresh data
@@ -78,7 +78,7 @@
 // //     // --- METHOD: Update Order Status ---
 // //     const handleStatusUpdate = async (poId, newStatus) => {
 // //         try {
-// //             await axios.put(`http://localhost:8081/api/po/${poId}/status`, { status: newStatus }, config);
+// //             await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/${poId}/status`, { status: newStatus }, config);
 // //             const updated = purchaseOrders.map(p => p.id === poId ? {...p, status: newStatus} : p);
 // //             setPurchaseOrders(updated);
 // //         } catch (err) {
@@ -269,10 +269,10 @@
 //         setLoading(true);
 //         try {
 //             const userName = getUsernameFromToken(user.token);
-//             const profileRes = await axios.get(`http://localhost:8081/api/users/${userName}`, config);
+//             const profileRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/${userName}`, config);
 //             setVendorDetails(profileRes.data);
 //             if (profileRes.data.id) {
-//                 const poRes = await axios.get(`http://localhost:8081/api/po/vendor/${profileRes.data.id}`, config);
+//                 const poRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/vendor/${profileRes.data.id}`, config);
 //                 setPurchaseOrders(poRes.data || []);
 //             }
 //         } catch (err) { console.error(err); } finally { setLoading(false); }
@@ -286,7 +286,7 @@
 //     // 2. toUpperCase() lagaya hai taaki Enum mismatch na ho.
 //     const handleStatusUpdate = async (poId, newStatus) => {
 //         try {
-//             await axios.put(`http://localhost:8081/api/po/${poId}/status`, { status: newStatus.toUpperCase() }, config);
+//             await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/${poId}/status`, { status: newStatus.toUpperCase() }, config);
 //             alert(`Order ${newStatus} successfully!`);
             
 //             // Local state update taaki bina refresh kiye status badal jaye
@@ -303,7 +303,7 @@
 //     const handleSaveProfile = async () => {
 //         try {
 //             const userName = getUsernameFromToken(user.token);
-//             await axios.put(`http://localhost:8081/api/users/update/${userName}`, vendorDetails, config);
+//             await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/update/${userName}`, vendorDetails, config);
 //             alert("Profile Updated!");
 //             setIsEditing(false);
 //             fetchEverything();
@@ -315,7 +315,7 @@
 //         const formData = new FormData();
 //         formData.append('file', selectedFile);
 //         try {
-//             await axios.post(`http://localhost:8081/api/vendor/upload`, formData, config);
+//             await axios.post(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/vendor/upload`, formData, config);
 //             alert("File saved in Database!");
 //             setSelectedFile(null);
 //         } catch (err) { alert("Upload failed!"); }
@@ -475,11 +475,11 @@
 //         if (!user?.token) return;
 //         try {
 //             const userName = getUsernameFromToken(user.token);
-//             const profileRes = await axios.get(`http://localhost:8081/api/users/${userName}`, config);
+//             const profileRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/${userName}`, config);
 //             setVendorDetails(profileRes.data);
             
 //             if (profileRes.data.id) {
-//                 const poRes = await axios.get(`http://localhost:8081/api/po/vendor/${profileRes.data.id}`, config);
+//                 const poRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/vendor/${profileRes.data.id}`, config);
 //                 setPurchaseOrders(poRes.data || []);
 //             }
 //         } catch (err) { console.error("Fetch Error:", err); }
@@ -539,7 +539,7 @@
 //     // --- METHOD 2: Accept PO ---
 //     const handleAcceptPo = async (poId) => {
 //         try {
-//             await axios.put(`http://localhost:8081/api/po/${poId}/status`, { status: "ACCEPTED" }, config);
+//             await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/${poId}/status`, { status: "ACCEPTED" }, config);
 //             alert("Order Accepted!");
 //             fetchEverything();
 //         } catch (err) { alert("Acceptance failed!"); }
@@ -548,7 +548,7 @@
 //     // --- METHOD 3: Confirm Delivery ---
 //     const handleConfirmDelivery = async () => {
 //         try {
-//             await axios.post(`http://localhost:8081/api/deliveries/confirm/${currentPoId}`, deliveryData, config);
+//             await axios.post(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/deliveries/confirm/${currentPoId}`, deliveryData, config);
 //             alert("Delivery confirmed!");
 //             setShowDeliveryModal(false);
 //             fetchEverything();
@@ -563,7 +563,7 @@
 //             formData.append('userData', JSON.stringify(vendorDetails));
 //             if (selectedFile) formData.append('file', selectedFile);
 
-//             await axios.put(`http://localhost:8081/api/users/update-with-file/${userName}`, formData, {
+//             await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/update-with-file/${userName}`, formData, {
 //                 headers: { ...config.headers, 'Content-Type': 'multipart/form-data' }
 //             });
 //             alert("Profile Updated!");
@@ -740,10 +740,10 @@
 //         if (!user?.token) return;
 //         try {
 //             const userName = getUsernameFromToken(user.token);
-//             const profileRes = await axios.get(`http://localhost:8081/api/users/${userName}`, config);
+//             const profileRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/${userName}`, config);
 //             setVendorDetails(profileRes.data);
 //             if (profileRes.data.id) {
-//                 const poRes = await axios.get(`http://localhost:8081/api/po/vendor/${profileRes.data.id}`, config);
+//                 const poRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/vendor/${profileRes.data.id}`, config);
 //                 setPurchaseOrders(poRes.data || []);
 //             }
 //         } catch (err) { console.error(err); }
@@ -989,10 +989,10 @@ const VendorPortal = () => {
         if (!user?.token) return;
         try {
             const userName = getUsernameFromToken(user.token);
-            const profileRes = await axios.get(`http://localhost:8081/api/users/${userName}`, config);
+            const profileRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/${userName}`, config);
             setVendorDetails(profileRes.data);
             if (profileRes.data.id) {
-                const poRes = await axios.get(`http://localhost:8081/api/po/vendor/${profileRes.data.id}`, config);
+                const poRes = await axios.get(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/vendor/${profileRes.data.id}`, config);
                 setPurchaseOrders(poRes.data || []);
             }
         } catch (err) { console.error(err); }
@@ -1091,7 +1091,7 @@ const handleDownloadPO = (po) => {
 
     const handleAcceptPo = async (poId) => {
         try {
-            await axios.put(`http://localhost:8081/api/po/${poId}/status`, { status: "ACCEPTED" }, config);
+            await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/po/${poId}/status`, { status: "ACCEPTED" }, config);
             alert("Order Accepted!");
             fetchEverything();
         } catch (err) { alert("Acceptance failed!"); }
@@ -1099,7 +1099,7 @@ const handleDownloadPO = (po) => {
 
     // const handleConfirmDelivery = async () => {
     //     try {
-    //         await axios.post(`http://localhost:8081/api/deliveries/confirm/${currentPoId}`, deliveryData, config);
+    //         await axios.post(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/deliveries/confirm/${currentPoId}`, deliveryData, config);
     //         alert("Delivery confirmed!");
     //         setShowDeliveryModal(false);
     //         fetchEverything();
@@ -1129,7 +1129,7 @@ const handleConfirmDelivery = async () => {
 
         // FIX: URL ko backend controller ke mapping se match karein
         // Agar aapka controller @RequestMapping("/api/deliveries") hai
-        const url = `http://localhost:8081/api/deliveries/confirm/${currentPoId}`;
+        const url = `${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/deliveries/confirm/${currentPoId}`;
 
         const response = await axios.post(url, deliveryData, config);
 
@@ -1163,7 +1163,7 @@ const handleFileUpload = async () => {
     formData.append('file', selectedFile); // Key 'file' honi chahiye jo @RequestParam mein hai
 
     try {
-        await axios.post('http://localhost:8081/api/vendor/upload', formData, {
+        await axios.post('http://localhost:8082/api/vendor/upload', formData, {
             headers: {
                 'Authorization': `Bearer ${user?.token}`,
                 'Content-Type': 'multipart/form-data'
@@ -1230,7 +1230,7 @@ const handleUpdateProfile = async () => {
 
         // Simple PUT request bina FormData ke, kyunki controller @RequestBody use kar raha hai
         await axios.put(
-            `http://localhost:8081/api/users/update/${userName}`, 
+            `${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/update/${userName}`, 
             updatePayload, 
             { headers: { Authorization: `Bearer ${user?.token}` } }
         );

@@ -27,7 +27,7 @@
 //             if (!user?.token) return;
 //             try {
 //                 const config = { headers: { Authorization: `Bearer ${user.token}` } };
-//                 const res = await axios.get("http://localhost:8081/api/po/all", config); 
+//                 const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/po/all", config); 
 //                 setOrders(res.data);
 //             } catch (err) { 
 //                 console.error("Error fetching POs", err); 
@@ -222,7 +222,7 @@ const PurchaseOrder = () => {
             if (!user?.token) return;
             try {
                 const config = { headers: { Authorization: `Bearer ${user.token}` } };
-                const res = await axios.get("http://localhost:8081/api/po/all", config); 
+                const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/po/all", config); 
                 setOrders(res.data);
             } catch (err) { 
                 console.error("Error fetching POs", err); 

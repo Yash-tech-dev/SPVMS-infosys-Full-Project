@@ -19,7 +19,7 @@ const UserProfile = () => {
             const config = { headers: { Authorization: `Bearer ${user.token}` } };
             // API call to update user details in backend
             // Note: Backend endpoint /api/users/update/[id] hona chahiye
-            const response = await axios.put(`http://localhost:8081/api/users/update/${user.username}`, formData, config);
+            const response = await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/users/update/${user.username}`, formData, config);
             
             // LocalStorage update karna taki refresh ke baad bhi naya data dikhe
             const updatedUser = { ...user, ...formData };

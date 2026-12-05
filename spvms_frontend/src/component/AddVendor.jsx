@@ -58,7 +58,7 @@
 
 //         try {
 //             // Note: Password hashing Backend (Bcrypt) mein handle hogi.
-//             await axios.post("http://localhost:8081/api/vendor/add", vendorData, config);
+//             await axios.post((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/vendor/add", vendorData, config);
 //             alert("Vendor Added Successfully!");
 //             navigate('/admin-vendors'); 
 //         } catch (err) {
@@ -189,7 +189,7 @@
 //                 mobileNo: vendorData.phone // Field mapping fix (phone to mobileNo)
 //             };
 
-//             await axios.post("http://localhost:8081/api/auth/signup", payload, config);
+//             await axios.post((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/auth/signup", payload, config);
             
 //             alert("Vendor Registered with Hashed Password!");
 //             navigate('/admin-vendors'); 

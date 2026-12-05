@@ -10,7 +10,7 @@ const VendorDashboard = () => {
         const fetchStats = async () => {
             try {
                 const config = { headers: { Authorization: `Bearer ${user.token}` } };
-                const res = await axios.get("http://localhost:8081/api/vendor/dashboard/stats", config);
+                const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/vendor/dashboard/stats", config);
                 setStats(res.data);
             } catch (err) {
                 console.error("Dashboard error", err);

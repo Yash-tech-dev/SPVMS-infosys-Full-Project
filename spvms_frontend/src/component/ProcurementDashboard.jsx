@@ -97,9 +97,9 @@
 //     setLoading(true);
 //     try {
 //       const [prRes, poRes, vendorRes] = await Promise.all([
-//         axios.get("http://localhost:8081/api/pr/my", config),
-//         axios.get("http://localhost:8081/api/po/my", config),
-//         axios.get("http://localhost:8081/api/vendor/all", config) // Fetch vendors
+//         axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/my", config),
+//         axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/po/my", config),
+//         axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/vendor/all", config) // Fetch vendors
 //       ]);
 
 //       const prData = prRes.data || [];
@@ -204,7 +204,7 @@
 //         ]
 //       };
 
-//       const response = await axios.post("http://localhost:8081/api/pr/create", payload, config);
+//       const response = await axios.post((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/create", payload, config);
 
 //       if (response.status === 200 || response.status === 201) {
 //         alert(`PR created successfully! Total: ₹${totalCalculated}`);
@@ -255,7 +255,7 @@
 //         ]
 //       };
 
-//       const response = await axios.put(`http://localhost:8081/api/pr/update/${editingId}`, payload, config);
+//       const response = await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/pr/update/${editingId}`, payload, config);
       
 //       if (response.status === 200) {
 //         alert(`PR Updated Successfully! Total: ₹${totalCalculated}`);
@@ -931,9 +931,9 @@ export default function ProcurementDashboard() {
     setLoading(true);
     try {
       const [prRes, poRes, vendorRes] = await Promise.all([
-        axios.get("http://localhost:8081/api/pr/my", config),
-        axios.get("http://localhost:8081/api/po/my", config),
-        axios.get("http://localhost:8081/api/vendor/all", config)
+        axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/my", config),
+        axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/po/my", config),
+        axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/vendor/all", config)
       ]);
 
       const prData = prRes.data || [];
@@ -1050,7 +1050,7 @@ export default function ProcurementDashboard() {
         ]
       };
 
-      const response = await axios.post("http://localhost:8081/api/pr/create", payload, config);
+      const response = await axios.post((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/create", payload, config);
 
       if (response.status === 200 || response.status === 201) {
         alert(`PR created successfully! Total: ₹${totalCalculated}`);
@@ -1095,7 +1095,7 @@ export default function ProcurementDashboard() {
         ]
       };
 
-      const response = await axios.put(`http://localhost:8081/api/pr/update/${editingId}`, payload, config);
+      const response = await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/pr/update/${editingId}`, payload, config);
 
       if (response.status === 200) {
         alert(`PR Updated Successfully! Total: ₹${totalCalculated}`);

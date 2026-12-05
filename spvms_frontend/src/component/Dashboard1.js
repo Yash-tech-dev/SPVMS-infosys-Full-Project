@@ -47,10 +47,10 @@ const Dashboard = () => {
             const config = { headers: { Authorization: `Bearer ${token}` } };
             
             // Fetch main dashboard summary
-            const response = await axios.get("http://localhost:8081/api/reports/dashboard-summary", config);
+            const response = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/reports/dashboard-summary", config);
             
             // Fetch all PRs to get accurate pending count
-            const prResponse = await axios.get("http://localhost:8081/api/pr/all", config);
+            const prResponse = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/all", config);
             const pendingCount = prResponse.data.filter(pr => pr.status === "PENDING").length;
             
             // Debugging ke liye console zaroor check karein ki data kis format mein aa raha hai

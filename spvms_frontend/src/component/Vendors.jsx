@@ -21,7 +21,7 @@
 //     const fetchVendors = async () => {
 //         if (!user?.token) return;
 //         try {
-//             const res = await axios.get("http://localhost:8081/api/vendor/all", config);
+//             const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/vendor/all", config);
 //             setVendors(res.data);
 //             setLoading(false);
 //         } catch (err) {
@@ -42,7 +42,7 @@
         
 //         try {
 //             // Using PUT as it's more stable for toggle operations across different CORS settings
-//             const response = await axios.put(`http://localhost:8081/api/vendor/${id}/toggle-status`, {}, config);
+//             const response = await axios.put(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/vendor/${id}/toggle-status`, {}, config);
             
 //             if (response.status === 200) {
 //                 console.log("Status updated for Vendor:", id);
@@ -164,7 +164,7 @@ const Vendors = () => {
     const fetchVendors = async () => {
         if (!user?.token) return;
         try {
-            const res = await axios.get("http://localhost:8081/api/vendor/all", config);
+            const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/vendor/all", config);
             setVendors(res.data);
             setLoading(false);
         } catch (err) {
@@ -178,7 +178,7 @@ const Vendors = () => {
         
     //     try {
     //         // FIX: Changed from .put back to .patch to match Backend's allowed methods (fixes 405 Error)
-    //         const response = await axios.patch(`http://localhost:8081/api/vendor/${id}/toggle-status`, {}, config);
+    //         const response = await axios.patch(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/vendor/${id}/toggle-status`, {}, config);
             
     //         if (response.status === 200) {
     //             console.log("Status toggled successfully!");
@@ -233,7 +233,7 @@ const handleToggleStatus = async (id) => {
 
     try {
         const response = await axios.patch(
-            `http://localhost:8081/api/vendor/${id}/toggle-status`, 
+            `${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/vendor/${id}/toggle-status`, 
             {}, 
             {
                 headers: {

@@ -35,7 +35,7 @@
 
 //         try {
 //             // Backend endpoint to save PR
-//             await axios.post("http://localhost:8081/api/pr/create", formData, config);
+//             await axios.post((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/create", formData, config);
 //             alert("Purchase Request created successfully!");
 //             setFormData({ itemName: '', description: '', quantity: 1, unitPrice: 0 });
 //         } catch (err) {
@@ -132,7 +132,7 @@ const CreatePurchaseRequest = () => {
     useEffect(() => {
         const fetchVendors = async () => {
             try {
-                const res = await axios.get("http://localhost:8081/api/users/role/vendor", config);
+                const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/users/role/vendor", config);
                 setVendors(res.data);
             } catch (err) {
                 console.error("Vendors load error:", err);
@@ -156,7 +156,7 @@ const CreatePurchaseRequest = () => {
         setLoading(true);
 
         try {
-            const prResponse = await axios.post("http://localhost:8081/api/pr/create", {
+            const prResponse = await axios.post((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/pr/create", {
                 description: formData.description,
                 vendor: { id: parseInt(formData.vendorId) }
             }, config);
@@ -164,7 +164,7 @@ const CreatePurchaseRequest = () => {
             const prId = prResponse.data.id; 
 
             if (prId) {
-                await axios.post(`http://localhost:8081/api/pr/${prId}/items`, {
+                await axios.post(`${process.env.REACT_APP_API_URL || "http://localhost:8082"}/api/pr/${prId}/items`, {
                     itemName: formData.itemName,
                     quantity: formData.quantity,
                     unitPrice: formData.unitPrice
