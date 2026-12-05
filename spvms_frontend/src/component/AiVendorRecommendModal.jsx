@@ -32,7 +32,7 @@ const AiVendorRecommendModal = ({
                     Authorization: `Bearer ${currentUser.token}`
                 }
             };
-            const res = await axios.get('http://localhost:8082/api/ai/recommend-vendor', config);
+            const res = await axios.get((process.env.REACT_APP_API_URL || "http://localhost:8082") + "/api/ai/recommend-vendor", config);
             const list = Array.isArray(res.data?.topVendors) ? res.data.topVendors : [];
             setVendors(list.slice(0, 10));
         } catch (err) {
