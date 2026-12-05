@@ -1,12 +1,11 @@
 //
 //
-//
-//
 //package com.example.demo.Service;
 //
 //import com.example.demo.Repository.PORepository;
 //import com.example.demo.Repository.UserRepository;
-//import com.example.demo.dto.VendorRecommendationResponse;
+//import com.example.demo.dto.TopVendorItem;
+//import com.example.demo.dto.TopVendorsRecommendationResponse;
 //import com.example.demo.models.DeliveryRecord;
 //import com.example.demo.models.PurchaseOrder;
 //import com.example.demo.models.User;
@@ -18,13 +17,17 @@
 //import java.security.Principal;
 //import java.util.ArrayList;
 //import java.util.Collections;
+//import java.util.HashMap;
 //import java.util.HashSet;
 //import java.util.List;
 //import java.util.Locale;
+//import java.util.Map;
 //import java.util.Set;
 //
 //@Service
 //public class AiVendorService {
+//
+//    private static final int TOP_LIMIT = 10;
 //
 //    private final ChatClient chatClient;
 //    private final UserRepository userRepository;
@@ -41,28 +44,34 @@
 //    }
 //
 //    @Transactional(readOnly = true)
-//    public VendorRecommendationResponse recommendBestVendorForProcurement(Principal principal) {
+//    public TopVendorsRecommendationResponse recommendTop10VendorsForProcurement(Principal principal) {
 //        String requestedBy = (principal != null && principal.getName() != null)
 //                ? principal.getName()
 //                : "PROCUREMENT_USER";
 //
-//        String vendorMetricsContext = buildVendorMetricsContext(requestedBy);
+//        List<User> vendorUsers = fetchVendorUsersFromUsersTable();
+//        String vendorMetricsContext = buildVendorMetricsContext(requestedBy, vendorUsers);
 //        String prompt = buildPrompt(requestedBy, vendorMetricsContext);
 //        String aiRawResponse = callOllamaModel(prompt);
-//        return parseRecommendationResponse(0L, aiRawResponse);
+//        List<TopVendorItem> topVendors = parseTopVendorsResponse(vendorUsers, aiRawResponse);
+//
+//        return new TopVendorsRecommendationResponse(0L, requestedBy, topVendors);
 //    }
 //
 //    @Transactional(readOnly = true)
-//    public VendorRecommendationResponse recommendBestVendor(Long prId, Principal principal) {
+//    public TopVendorsRecommendationResponse recommendTop10Vendors(Long prId, Principal principal) {
 //        String requestedBy = (principal != null && principal.getName() != null)
 //                ? principal.getName()
 //                : "PROCUREMENT_USER";
 //
 //        Long responsePrId = (prId != null) ? prId : 0L;
-//        String vendorMetricsContext = buildVendorMetricsContext(requestedBy);
+//        List<User> vendorUsers = fetchVendorUsersFromUsersTable();
+//        String vendorMetricsContext = buildVendorMetricsContext(requestedBy, vendorUsers);
 //        String prompt = buildPrompt(requestedBy, vendorMetricsContext);
 //        String aiRawResponse = callOllamaModel(prompt);
-//        return parseRecommendationResponse(responsePrId, aiRawResponse);
+//        List<TopVendorItem> topVendors = parseTopVendorsResponse(vendorUsers, aiRawResponse);
+//
+//        return new TopVendorsRecommendationResponse(responsePrId, requestedBy, topVendors);
 //    }
 //
 //    private List<User> fetchVendorUsersFromUsersTable() {
@@ -196,9 +205,8 @@
 //        return eligibleOrders;
 //    }
 //
-//    private String buildVendorMetricsContext(String requestedBy) {
-//        List<User> vendorUsers = fetchVendorUsersFromUsersTable();
-//        if (vendorUsers.isEmpty()) {
+//    private String buildVendorMetricsContext(String requestedBy, List<User> vendorUsers) {
+//        if (vendorUsers == null || vendorUsers.isEmpty()) {
 //            return "No VENDOR role users found in users table for procurement user: " + requestedBy;
 //        }
 //
@@ -220,6 +228,7 @@
 //        String vendorLabel = resolveVendorDisplayName(vendorUser);
 //
 //        long totalEligiblePos = eligibleOrders.size();
+//        System.out.println(eligibleOrders.size());
 //        long fullyDeliveredPos = 0;
 //        long partiallyDeliveredPos = 0;
 //
@@ -306,18 +315,19 @@
 //
 //    private String buildPrompt(String requestedBy, String vendorMetricsContext) {
 //        return """
-//                You are an expert Enterprise Procurement Analyst helping procurement user '%s' choose the best performing vendor from the users table.
+//                You are an expert Enterprise Procurement Analyst helping procurement user '%s' rank the TOP %d performing vendors from the users table.
 //                Evaluate vendors STRICTLY based on:
 //                1. Vendor history & delivery performance rate from eligible Purchase Orders (ONLY Partial Delivered and Fully Delivered POs; Completed and Cancelled POs are excluded).
 //                2. Full delivery track record and all DeliveryRecord attributes (fully delivered POs vs partially delivered POs, delivery dates, quantities received, delivery statuses, damage flags, remarks, unit price, and delivery value).
 //
 //                Do NOT use quote prices or bidding amounts. Never output "N/A".
+//                Rank best performers first (rank 1 = best, up to %d vendors; if fewer than %d vendors exist, include all available).
 //
 //                %s
 //
-//                Return ONLY a single line with exact 3 non-empty parts separated by '|||' (no headings, no bullets, no extra paragraphs):
-//                RecommendedVendorName ||| PerformanceAndFullDeliverySummary ||| RiskAssessment
-//                """.formatted(requestedBy, vendorMetricsContext);
+//                Return ONLY up to %d lines, one vendor per line, in this exact format:
+//                Rank ||| VendorName ||| PerformanceAndFullDeliverySummary ||| RiskAssessment
+//                """.formatted(requestedBy, TOP_LIMIT, TOP_LIMIT, TOP_LIMIT, vendorMetricsContext, TOP_LIMIT);
 //    }
 //
 //    private String callOllamaModel(String prompt) {
@@ -327,7 +337,7 @@
 //                .content();
 //
 //        if (rawResponse == null || rawResponse.isBlank()) {
-//            return "Manual Review Required ||| Evaluated vendors from users table on partial/full delivered POs and delivery records. ||| Moderate risk; verify delivery history.";
+//            return "";
 //        }
 //        return rawResponse;
 //    }
@@ -336,35 +346,87 @@
 //        if (segment == null || segment.isBlank()) {
 //            return fallback;
 //        }
-//        String firstBlock = segment.split("\\R\\R")[0].trim();
-//        if (firstBlock.isEmpty() || "N/A".equalsIgnoreCase(firstBlock)) {
+//        String trimmed = segment.trim();
+//        if (trimmed.isEmpty() || "N/A".equalsIgnoreCase(trimmed)) {
 //            return fallback;
 //        }
-//        return firstBlock;
+//        return trimmed;
 //    }
 //
-//    private VendorRecommendationResponse parseRecommendationResponse(Long prId, String aiRawResponse) {
-//        String[] parts = aiRawResponse.split("\\|\\|\\|");
-//        String recommendedVendor = cleanSegment(
-//                parts.length > 0 ? parts[0] : null,
-//                "Manual Review Required"
-//        );
-//        String summary = cleanSegment(
-//                parts.length > 1 ? parts[1] : null,
-//                "Evaluated using partial/full delivered POs and complete delivery record attributes."
-//        );
-//        String risk = cleanSegment(
-//                parts.length > 2 ? parts[2] : null,
-//                "Moderate Risk"
-//        );
+//    private int parseRank(String rawRank, int defaultRank) {
+//        if (rawRank == null || rawRank.isBlank()) {
+//            return defaultRank;
+//        }
+//        String digitsOnly = rawRank.replaceAll("[^0-9]", "");
+//        if (digitsOnly.isEmpty()) {
+//            return defaultRank;
+//        }
+//        try {
+//            int parsed = Integer.parseInt(digitsOnly);
+//            return parsed > 0 ? parsed : defaultRank;
+//        } catch (NumberFormatException ex) {
+//            return defaultRank;
+//        }
+//    }
 //
-//        return new VendorRecommendationResponse(prId, recommendedVendor, summary, risk);
+//    private List<TopVendorItem> parseTopVendorsResponse(List<User> vendorUsers, String aiRawResponse) {
+//        Map<String, Long> nameToUserId = new HashMap<>();
+//        if (vendorUsers != null) {
+//            for (User u : vendorUsers) {
+//                nameToUserId.put(resolveVendorDisplayName(u).toLowerCase(Locale.ROOT), u.getId());
+//            }
+//        }
+//
+//        List<TopVendorItem> result = new ArrayList<>();
+//        if (aiRawResponse != null && !aiRawResponse.isBlank()) {
+//            String[] lines = aiRawResponse.split("\\R");
+//            for (String line : lines) {
+//                if (result.size() >= TOP_LIMIT) {
+//                    break;
+//                }
+//                String trimmedLine = line.trim();
+//                if (trimmedLine.isEmpty() || !trimmedLine.contains("|||")) {
+//                    continue;
+//                }
+//                String[] parts = trimmedLine.split("\\|\\|\\|");
+//                if (parts.length < 2) {
+//                    continue;
+//                }
+//
+//                int rank = parseRank(parts[0], result.size() + 1);
+//                String vendorName = cleanSegment(parts[1], "Vendor #" + (result.size() + 1));
+//                String summary = cleanSegment(
+//                        parts.length > 2 ? parts[2] : null,
+//                        "Evaluated on Partial/Fully Delivered POs and DeliveryRecord metrics."
+//                );
+//                String risk = cleanSegment(
+//                        parts.length > 3 ? parts[3] : null,
+//                        "Moderate Risk"
+//                );
+//
+//                Long matchedUserId = nameToUserId.get(vendorName.toLowerCase(Locale.ROOT));
+//                result.add(new TopVendorItem(rank, matchedUserId, vendorName, summary, risk));
+//            }
+//        }
+//
+//        // Agar AI response parse na ho paye toh fallback list (max 10) bana do taaki response kabhi empty na rahe
+//        if (result.isEmpty() && vendorUsers != null && !vendorUsers.isEmpty()) {
+//            int limit = Math.min(TOP_LIMIT, vendorUsers.size());
+//            for (int i = 0; i < limit; i++) {
+//                User u = vendorUsers.get(i);
+//                result.add(new TopVendorItem(
+//                        i + 1,
+//                        u.getId(),
+//                        resolveVendorDisplayName(u),
+//                        "Fallback ranking from users table; verify Partial/Fully Delivered POs and delivery records.",
+//                        "Moderate Risk"
+//                ));
+//            }
+//        }
+//
+//        return result;
 //    }
 //}
-//
-//
-//
-
 
 
 
@@ -377,9 +439,18 @@ import com.example.demo.dto.TopVendorsRecommendationResponse;
 import com.example.demo.models.DeliveryRecord;
 import com.example.demo.models.PurchaseOrder;
 import com.example.demo.models.User;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import java.lang.reflect.Method;
 import java.security.Principal;
@@ -396,17 +467,23 @@ import java.util.Set;
 public class AiVendorService {
 
     private static final int TOP_LIMIT = 10;
+    private static final String GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 
     private final ChatClient chatClient;
     private final UserRepository userRepository;
     private final PORepository poRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final RestTemplate restTemplate = new RestTemplate();
+
+    @Value("${GROQ_API_KEY:}")
+    private String groqApiKey;
 
     public AiVendorService(
-            ChatClient.Builder chatClientBuilder,
+            @Autowired(required = false) ChatClient.Builder chatClientBuilder,
             UserRepository userRepository,
             PORepository poRepository
     ) {
-        this.chatClient = chatClientBuilder.build();
+        this.chatClient = (chatClientBuilder != null) ? chatClientBuilder.build() : null;
         this.userRepository = userRepository;
         this.poRepository = poRepository;
     }
@@ -420,7 +497,7 @@ public class AiVendorService {
         List<User> vendorUsers = fetchVendorUsersFromUsersTable();
         String vendorMetricsContext = buildVendorMetricsContext(requestedBy, vendorUsers);
         String prompt = buildPrompt(requestedBy, vendorMetricsContext);
-        String aiRawResponse = callOllamaModel(prompt);
+        String aiRawResponse = callAiModel(prompt);
         List<TopVendorItem> topVendors = parseTopVendorsResponse(vendorUsers, aiRawResponse);
 
         return new TopVendorsRecommendationResponse(0L, requestedBy, topVendors);
@@ -436,10 +513,48 @@ public class AiVendorService {
         List<User> vendorUsers = fetchVendorUsersFromUsersTable();
         String vendorMetricsContext = buildVendorMetricsContext(requestedBy, vendorUsers);
         String prompt = buildPrompt(requestedBy, vendorMetricsContext);
-        String aiRawResponse = callOllamaModel(prompt);
+        String aiRawResponse = callAiModel(prompt);
         List<TopVendorItem> topVendors = parseTopVendorsResponse(vendorUsers, aiRawResponse);
 
         return new TopVendorsRecommendationResponse(responsePrId, requestedBy, topVendors);
+    }
+
+    private String callAiModel(String prompt) {
+        if (groqApiKey != null && !groqApiKey.isBlank()) {
+            return callGroqModel(prompt);
+        }
+        return callOllamaModel(prompt);
+    }
+
+    private String callGroqModel(String prompt) {
+        try {
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.setBearerAuth(groqApiKey.trim());
+
+            Map<String, Object> message = new HashMap<>();
+            message.put("role", "user");
+            message.put("content", prompt);
+
+            Map<String, Object> body = new HashMap<>();
+            body.put("model", "llama-3.3-70b-versatile");
+            body.put("messages", List.of(message));
+            body.put("temperature", 0.2);
+
+            HttpEntity request = new HttpEntity<>(body, headers);
+            ResponseEntity<String> response = restTemplate.postForEntity(GROQ_API_URL, request, String.class);
+
+            if (response.getBody() != null) {
+                JsonNode root = objectMapper.readTree(response.getBody());
+                JsonNode content = root.path("choices").path(0).path("message").path("content");
+                if (!content.isMissingNode() && !content.asText().isBlank()) {
+                    return content.asText();
+                }
+            }
+        } catch (Exception ex) {
+            System.err.println("Groq API call failed: " + ex.getMessage());
+        }
+        return "";
     }
 
     private List<User> fetchVendorUsersFromUsersTable() {
@@ -687,18 +802,21 @@ public class AiVendorService {
                 Evaluate vendors STRICTLY based on:
                 1. Vendor history & delivery performance rate from eligible Purchase Orders (ONLY Partial Delivered and Fully Delivered POs; Completed and Cancelled POs are excluded).
                 2. Full delivery track record and all DeliveryRecord attributes (fully delivered POs vs partially delivered POs, delivery dates, quantities received, delivery statuses, damage flags, remarks, unit price, and delivery value).
-                
+
                 Do NOT use quote prices or bidding amounts. Never output "N/A".
                 Rank best performers first (rank 1 = best, up to %d vendors; if fewer than %d vendors exist, include all available).
-                
+
                 %s
-                
+
                 Return ONLY up to %d lines, one vendor per line, in this exact format:
                 Rank ||| VendorName ||| PerformanceAndFullDeliverySummary ||| RiskAssessment
                 """.formatted(requestedBy, TOP_LIMIT, TOP_LIMIT, TOP_LIMIT, vendorMetricsContext, TOP_LIMIT);
     }
 
     private String callOllamaModel(String prompt) {
+        if (chatClient == null) {
+            return "";
+        }
         String rawResponse = chatClient.prompt()
                 .user(prompt)
                 .call()
@@ -777,7 +895,6 @@ public class AiVendorService {
             }
         }
 
-        // Agar AI response parse na ho paye toh fallback list (max 10) bana do taaki response kabhi empty na rahe
         if (result.isEmpty() && vendorUsers != null && !vendorUsers.isEmpty()) {
             int limit = Math.min(TOP_LIMIT, vendorUsers.size());
             for (int i = 0; i < limit; i++) {

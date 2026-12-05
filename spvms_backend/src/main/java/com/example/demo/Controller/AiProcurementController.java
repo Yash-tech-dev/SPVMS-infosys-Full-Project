@@ -39,7 +39,8 @@ import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/ai")
-@CrossOrigin(origins = "http://localhost:3000")
+@CrossOrigin(originPatterns = {"http://localhost:3000", "https://*.vercel.app"})
+
 public class AiProcurementController {
 
     private final AiVendorService aiVendorService;
