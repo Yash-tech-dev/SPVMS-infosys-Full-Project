@@ -7,6 +7,8 @@ const Register = () => {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [mobileNo, setMobileNo] = useState(""); // State for mobile
+    const [companyName, setCompanyName] = useState("");
+    const [address, setAddress] = useState("");
     const [role, setRole] = useState("VENDOR");
     const [message, setMessage] = useState("");
     const navigate = useNavigate();
@@ -16,13 +18,21 @@ const Register = () => {
         setMessage("");
 
         // Basic validation for mobile number
-        if (mobileNo.length < 10) {
+        if (mobileNo.length !== 10) {
             setMessage("Please enter a valid 10-digit mobile number.");
+            return;
+        }
+        if (!companyName.trim()) {
+            setMessage("Please enter a company name.");
+            return;
+        }
+        if (!address.trim()) {
+            setMessage("Please enter an address.");
             return;
         }
 
         try {
-            await AuthService.register(username, email, password, role, mobileNo);
+            await AuthService.register(username, email, password, role, mobileNo, companyName, address);
             alert("Registration successful! Redirecting to login...");
             navigate("/login");
         } catch (error) {
@@ -64,14 +74,32 @@ const Register = () => {
                         required 
                     />
 
+                    <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Company Name:</label>
+                    <input
+                        type="text"
+                        style={inputStyle}
+                        value={companyName}
+                        onChange={(e) => setCompanyName(e.target.value)}
+                        placeholder="Enter company name"
+                        required
+                    />
+
+                    <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Address:</label>
+                    <textarea
+                        style={{ ...inputStyle, height: "70px", resize: "vertical" }}
+                        value={address}
+                        onChange={(e) => setAddress(e.target.value)}
+                        placeholder="Enter address"
+                        required
+                    />
+
                     <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Password:</label>
                     <input type="password" style={inputStyle} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
 
                     <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Select Role:</label>
                     <select value={role} onChange={(e) => setRole(e.target.value)} style={inputStyle}>
-                        <option value="ADMIN">Admin</option>
                         <option value="VENDOR">Vendor</option>
-                        <option value="FINANCE">Finance</option>
+                        <option value="PROCUREMENT">Procurement User</option>
                     </select>
 
                     <button type="submit" style={{ width: "100%", padding: "12px", backgroundColor: "#2c3e50", color: "white", border: "none", cursor: "pointer", borderRadius: "6px", fontSize: '16px', fontWeight: 'bold', marginTop: '10px' }}>
