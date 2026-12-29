@@ -348,7 +348,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/reports/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/health").permitAll() // Add this line
                         .anyRequest().authenticated()
+
                 )
 
                 .exceptionHandling(ex -> ex
@@ -364,6 +366,7 @@ public class SecurityConfig {
                 )
 
                 .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
+
 
         return http.build();
     }
