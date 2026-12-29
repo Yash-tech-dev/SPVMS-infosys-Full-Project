@@ -972,6 +972,7 @@ const VendorPortal = () => {
     // Delivery Modal States
     const [showDeliveryModal, setShowDeliveryModal] = useState(false);
     const [currentPoId, setCurrentPoId] = useState(null);
+    const [currentPoItem, setCurrentPoItem] = useState(null);
     const [deliveryData, setDeliveryData] = useState({ quantityReceived: 0, isDamaged: false, remarks: '' });
 
     const navigate = useNavigate(); // <-- Fix: define navigate using useNavigate
@@ -1124,6 +1125,22 @@ const handleConfirmDelivery = async () => {
             return;
         }
 
+        const remainingQuantity = Math.max(
+            0,
+            (currentPoItem?.orderedQuantity || 0) - (currentPoItem?.deliveredQuantity || 0)
+        );
+        const quantityReceived = Number(deliveryData.quantityReceived);
+
+        if (!Number.isInteger(quantityReceived) || quantityReceived <= 0) {
+            alert("Please enter a valid delivery quantity greater than 0.");
+            return;
+        }
+
+        if (quantityReceived > remainingQuantity) {
+            alert(`You can deliver at most ${remainingQuantity} more item(s).`);
+            return;
+        }
+
         console.log("HITTING API - Item ID:", currentPoId);
         console.log("PAYLOAD:", deliveryData);
 
@@ -1135,6 +1152,8 @@ const handleConfirmDelivery = async () => {
 
         alert("Delivery confirmed successfully!");
         setShowDeliveryModal(false);
+        setCurrentPoItem(null);
+        setDeliveryData({ quantityReceived: 0, isDamaged: false, remarks: '' });
         
         // Refresh data to show updated 'deliveredQuantity' and 'finalPayableAmount'
         if (typeof fetchEverything === 'function') {
@@ -1244,6 +1263,24 @@ const handleUpdateProfile = async () => {
     }
 };
 
+const getPoItems = (po) => (
+    po.items?.length
+        ? po.items
+        : (po.purchaseRequest?.items || [])
+);
+
+const openDeliveryModal = (poItem) => {
+    if (!poItem?.id) {
+        alert("Error: No item found in this Purchase Order to deliver.");
+        return;
+    }
+
+    setCurrentPoId(poItem.id);
+    setCurrentPoItem(poItem);
+    setDeliveryData({ quantityReceived: 0, isDamaged: false, remarks: '' });
+    setShowDeliveryModal(true);
+};
+
     return (
         <div style={containerStyle}>
             <div style={sidebarStyle}>
@@ -1324,33 +1361,27 @@ const handleUpdateProfile = async () => {
                                             <td style={tdStyle}>₹{po.totalAmount}</td>
                                             <td style={tdStyle}><span style={statusBadge(po.status)}>{po.status}</span></td>
                                             <td style={tdStyle}>
-                                                <div style={{display:'flex', gap:'5px'}}>
+                                                <div style={{display:'flex', gap:'5px', flexWrap:'wrap'}}>
                                                     <button onClick={() => handleDownloadPO(po)} style={downloadBtn}>PDF</button>
                                                     {po.status === 'OFFICIAL_PO' && <button onClick={() => handleAcceptPo(po.id)} style={acceptBtn}>Accept</button>}
-                                                    {/* {po.status === 'ACCEPTED' && <button onClick={() => {setCurrentPoId(po.id); setShowDeliveryModal(true);}} style={deliverBtn}>Deliver</button>} */}
-                                                   {po.status === 'ACCEPTED' && (
-    <button 
-        onClick={() => {
-            // FIX: PurchaseRequest ke andar jane ki zaroori nahi hai.
-            // Hum direct PO ke andar ki items list se ID nikalenge.
-            const firstItem = po.items && po.items.length > 0 ? po.items[0] : null;
-            
-            if (firstItem && firstItem.id) {
-                // Ab currentPoId mein '12' ya '13' jaisi Item ID jayegi (35 nahi)
-                setCurrentPoId(firstItem.id); 
-                setShowDeliveryModal(true);
-                
-                // Debugging ke liye console log (Browser F12 mein dikhega)
-                console.log("Setting POItem ID for delivery:", firstItem.id);
-            } else {
-                alert("Error: No items found in this Purchase Order to deliver!");
-            }
-        }} 
-        style={deliverBtn}
-    >
-        Deliver
-    </button>
-)}
+                                                    {['ACCEPTED', 'PARTIALLY_DELIVERED'].includes(po.status) &&
+                                                        getPoItems(po).map((item) => {
+                                                            const orderedQuantity = item.orderedQuantity ?? item.quantity ?? 0;
+                                                            const deliveredQuantity = item.deliveredQuantity ?? 0;
+                                                            const remainingQuantity = Math.max(0, orderedQuantity - deliveredQuantity);
+
+                                                            return remainingQuantity > 0 ? (
+                                                                <button
+                                                                    key={item.id}
+                                                                    onClick={() => openDeliveryModal(item)}
+                                                                    style={deliverBtn}
+                                                                    title={`${deliveredQuantity}/${orderedQuantity} delivered`}
+                                                                >
+                                                                    Delivery Action✏️ ({deliveredQuantity}/{orderedQuantity})
+                                                                </button>
+                                                            ) : null;
+                                                        })
+                                                    }
                                                 </div>
                                             </td>
                                         </tr>
@@ -1412,9 +1443,22 @@ const handleUpdateProfile = async () => {
             {showDeliveryModal && (
                 <div style={modalOverlay}>
                     <div style={modalContent}>
-                        <h3>Confirm Delivery</h3>
-                        <label style={labelStyle}>Quantity Received:</label>
-                        <input type="number" style={inputBox} onChange={(e) => setDeliveryData({...deliveryData, quantityReceived: parseInt(e.target.value)})} />
+                        <h3>Update Delivery</h3>
+                        {currentPoItem && (
+                            <p style={{marginBottom:'15px', color:'#4b5563'}}>
+                                {currentPoItem.itemName || 'Item'}: <strong>{currentPoItem.deliveredQuantity ?? 0}</strong> of{' '}
+                                <strong>{currentPoItem.orderedQuantity ?? currentPoItem.quantity ?? 0}</strong> delivered
+                            </p>
+                        )}
+                        <label style={labelStyle}> Quantity Delivered:</label>
+                        <input
+                            type="number"
+                            min="1"
+                            max={Math.max(0, (currentPoItem?.orderedQuantity ?? currentPoItem?.quantity ?? 0) - (currentPoItem?.deliveredQuantity ?? 0))}
+                            value={deliveryData.quantityReceived || ''}
+                            style={inputBox}
+                            onChange={(e) => setDeliveryData({...deliveryData, quantityReceived: e.target.value === '' ? 0 : parseInt(e.target.value, 10)})}
+                        />
                         <label style={labelStyle}><input type="checkbox" onChange={(e) => setDeliveryData({...deliveryData, isDamaged: e.target.checked})} /> Is Damaged?</label>
                         <label style={labelStyle}>Remarks:</label>
                         <textarea style={inputBox} placeholder="Remarks..." onChange={(e) => setDeliveryData({...deliveryData, remarks: e.target.value})} />
