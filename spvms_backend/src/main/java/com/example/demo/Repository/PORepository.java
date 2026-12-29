@@ -106,6 +106,7 @@ import com.example.demo.models.POStatus;
 import com.example.demo.models.PurchaseOrder;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -115,6 +116,13 @@ import java.util.List;
 @Repository
 public interface PORepository extends JpaRepository<PurchaseOrder, Long> {
 
+    @EntityGraph(attributePaths = {
+            "vendor",
+            "purchaseRequest",
+            "purchaseRequest.vendor",
+            "purchaseRequest.items",
+            "items"
+    })
     List<PurchaseOrder> findByVendorId(Long vendorId);
 
     @Query(value = "SELECT DATE_FORMAT(created_at, '%Y-%m') AS month, SUM(price_at_delivery) AS amount " +

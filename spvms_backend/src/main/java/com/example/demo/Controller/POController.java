@@ -126,9 +126,12 @@
 package com.example.demo.Controller;
 
 import com.example.demo.Repository.PORepository;
+import com.example.demo.dto.VendorPurchaseOrderResponse;
 import com.example.demo.Service.POService;
 import com.example.demo.models.POStatus;
 import com.example.demo.models.PurchaseOrder;
+import com.example.demo.models.PurchaseRequest;
+import com.example.demo.models.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -194,12 +197,12 @@ public class POController {
     }
 
     @GetMapping("/vendor/{vendorId}")
-    public ResponseEntity<List<PurchaseOrder>> getOrdersByVendor(@PathVariable Long vendorId) {
+    public ResponseEntity<List<VendorPurchaseOrderResponse>> getOrdersByVendor(@PathVariable Long vendorId) {
         List<PurchaseOrder> orders = poRepository.findByVendorId(vendorId);
-        if (orders.isEmpty()) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.ok(orders);
+        List<VendorPurchaseOrderResponse> response = orders.stream()
+                .map(this::toVendorResponse)
+                .toList();
+        return ResponseEntity.ok(response);
     }
 
     @PutMapping("/{id}/status")
@@ -208,8 +211,60 @@ public class POController {
             String statusStr = statusMap.get("status").toUpperCase();
             po.setStatus(POStatus.valueOf(statusStr));
             poRepository.save(po);
-            return ResponseEntity.ok("Status Updated Successfully");
+            return ResponseEntity.ok(Map.of(
+                    "id", po.getId(),
+                    "status", po.getStatus().name()
+            ));
         }).orElse(ResponseEntity.notFound().build());
+    }
+
+    private VendorPurchaseOrderResponse toVendorResponse(PurchaseOrder po) {
+        PurchaseRequest pr = po.getPurchaseRequest();
+        User vendor = pr != null ? pr.getVendor() : po.getVendor();
+
+        VendorPurchaseOrderResponse.VendorSummaryResponse vendorResponse = vendor == null ? null :
+                new VendorPurchaseOrderResponse.VendorSummaryResponse(
+                        vendor.getId(),
+                        vendor.getUsername(),
+                        vendor.getCompanyName(),
+                        vendor.getEmail(),
+                        vendor.getMobileNo(),
+                        vendor.getAddress()
+                );
+
+        VendorPurchaseOrderResponse.VendorPurchaseRequestResponse prResponse = pr == null ? null :
+                new VendorPurchaseOrderResponse.VendorPurchaseRequestResponse(
+                        pr.getId(),
+                        pr.getDescription(),
+                        vendorResponse,
+                        pr.getItems() == null ? List.of() : pr.getItems().stream()
+                                .map(item -> new VendorPurchaseOrderResponse.VendorPrItemResponse(
+                                        item.getId(),
+                                        item.getItemName(),
+                                        item.getQuantity(),
+                                        item.getUnitPrice()
+                                ))
+                                .toList()
+                );
+
+        List<VendorPurchaseOrderResponse.VendorPoItemResponse> itemResponses = po.getItems() == null ?
+                List.of() : po.getItems().stream()
+                .map(item -> new VendorPurchaseOrderResponse.VendorPoItemResponse(
+                        item.getId(),
+                        item.getItemName(),
+                        item.getOrderedQuantity(),
+                        item.getDeliveredQuantity(),
+                        item.getUnitPrice()
+                ))
+                .toList();
+
+        return new VendorPurchaseOrderResponse(
+                po.getId(),
+                po.getStatus() == null ? null : po.getStatus().name(),
+                po.getTotalAmount(),
+                prResponse,
+                itemResponses
+        );
     }
 
     @GetMapping("/my")

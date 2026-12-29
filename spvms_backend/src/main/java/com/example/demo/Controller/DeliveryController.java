@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/deliveries")
@@ -25,12 +26,17 @@ public class DeliveryController {
      * (to PARTIALLY_DELIVERED or FULLY_DELIVERED).
      */
     @PostMapping("/confirm/{poId}")
-    public ResponseEntity<DeliveryRecord> confirmDelivery(
+    public ResponseEntity<Map<String, Object>> confirmDelivery(
             @PathVariable Long poId,
             @RequestBody DeliveryRecord deliveryRecord) {
 
         DeliveryRecord savedRecord = deliveryService.recordDelivery(poId, deliveryRecord);
-        return ResponseEntity.ok(savedRecord);
+        return ResponseEntity.ok(Map.of(
+                "itemId", savedRecord.getPoItem().getId(),
+                "deliveredQuantity", savedRecord.getPoItem().getDeliveredQuantity(),
+                "poId", savedRecord.getPurchaseOrder().getId(),
+                "poStatus", savedRecord.getPurchaseOrder().getStatus().name()
+        ));
     }
 
     /**
